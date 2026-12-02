@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESTREMOR´S GYM — Gestión Integral de Gimnasio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            gym: {
+              black: '#09090B',
+              surface: '#121215',
+              card: '#18181C',
+              border: '#27272D',
+              muted: '#9CA3AF',
+              red: '#EF4444',
+              redDark: '#DC2626',
+              redDeep: '#991B1B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #09090B;
+      color: #FFFFFF;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272D;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #EF4444;
+    }
+    .pulse-dot {
+      animation: pulseRed 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRed {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(28, 28, 34, 0.92) 0%, rgba(18, 18, 21, 0.98) 100%);
+      border: 1px solid #27272D;
+    }
+    .red-glow {
+      box-shadow: 0 0 28px -6px rgba(239, 68, 68, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#09090B] text-white antialiased">
+  <div id="app" class="flex min-h-screen flex-col lg:flex-row">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0F0F12] border-r border-[#27272D] z-30">
+      <div class="flex items-center gap-3 px-6 py-5 border-b border-[#27272D]">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/30">
+          <i data-lucide="dumbbell" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-none">ESTREMOR<span class="text-red-500">´S</span></h1>
+          <p class="text-[11px] text-zinc-400 mt-1 font-medium">Gestión de Gimnasio</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-5 space-y-1.5" id="desktop-nav">
+        <button data-tab="checkin" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+          <span>Recepción &amp; Cédula</span>
+        </button>
+        <button data-tab="pagos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="credit-card" class="w-4 h-4"></i>
+          <span>Pagos &amp; Solvencia</span>
+        </button>
+        <button data-tab="peso" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="scale" class="w-4 h-4"></i>
+          <span>Peso Semanal</span>
+        </button>
+        <button data-tab="entreno" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="flame" class="w-4 h-4"></i>
+          <span>Registro Diario</span>
+        </button>
+        <button data-tab="asistencia" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>Entradas &amp; Salidas</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-[#27272D] space-y-2.5">
+        <button id="btn-open-new-member-side" class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-colors shadow-lg shadow-red-600/20">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Nuevo Miembro</span>
+        </button>
+        <button id="btn-reset-demo-side" class="w-full flex items-center justify-center gap-2 bg-[#18181C] hover:bg-[#222228] border border-[#27272D] text-zinc-300 text-xs font-medium py-2 px-3 rounded-xl transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Restaurar Datos Demo</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-24 lg:pb-8">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-[#09090B]/90 backdrop-blur-md border-b border-[#27272D] px-4 sm:px-6 py-3.5">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 lg:hidden">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
+              <i data-lucide="dumbbell" class="w-4 h-4 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-sm font-extrabold tracking-tight text-white leading-none">IRON<span class="text-red-500">PULSE</span></h1>
+              <p class="text-[10px] text-zinc-400 mt-0.5">Control de Gimnasio</p>
+            </div>
+          </div>
+
+          <div class="hidden lg:block">
+            <h2 id="page-title" class="text-lg font-bold text-white tracking-tight">Recepción &amp; Verificación por Cédula</h2>
+            <p id="page-subtitle" class="text-xs text-zinc-400">Control instantáneo de solvencia, vencimiento y acceso</p>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="hidden sm:flex items-center gap-2 bg-[#18181C] border border-[#27272D] px-3 py-1.5 rounded-full text-xs">
+              <span class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></span>
+              <span class="text-zinc-300 font-medium"><strong id="header-active-count" class="text-white">0</strong> entrenando ahora</span>
+            </div>
+            <div class="text-right bg-[#18181C] border border-[#27272D] px-3 py-1.5 rounded-xl">
+              <div id="live-clock" class="text-xs font-bold text-white tabular-nums">--:--:--</div>
+              <div id="live-date" class="text-[10px] text-zinc-400">---</div>
+            </div>
+            <button id="btn-open-new-member-top" class="lg:hidden bg-red-600 hover:bg-red-500 text-white p-2 rounded-xl transition-colors" title="Nuevo Miembro">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Active View Container -->
+      <main class="flex-1 px-4 sm:px-6 py-5 max-w-6xl w-full mx-auto space-y-6">
+        <!-- TAB 1: RECEPCIÓN & CÉDULA -->
+        <section id="tab-checkin" class="tab-view space-y-5">
+          <!-- Hero Cedula Lookup Card -->
+          <div class="glass-card rounded-2xl p-5 sm:p-6 red-glow">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30 mb-2">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Control de Acceso
+                </span>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Ingresar Cédula del Miembro</h3>
+                <p class="text-xs sm:text-sm text-zinc-400 mt-0.5">Verifica solvencia, fecha de vencimiento y registra su hora de entrada o salida al instante.</p>
+              </div>
+              <div class="flex flex-wrap gap-2" id="quick-cedulas"></div>
+            </div>
+
+            <form id="form-cedula-lookup" class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-5 h-5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                  id="input-cedula-lookup"
+                  type="text"
+                  placeholder="Ej: V-24.518.390 o 24518390 o nombre..."
+                  autocomplete="off"
+                  class="w-full bg-[#09090B] border border-[#2E2E36] focus:border-red-500 focus:ring-2 focus:ring-red-500/20 rounded-xl pl-11 pr-4 py-3.5 text-sm sm:text-base text-white placeholder-zinc-500 outline-none transition-all font-medium"
+                />
+              </div>
+              <button type="submit" class="bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white font-bold px-6 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-600/25">
+                <i data-lucide="arrow-right-circle" class="w-5 h-5"></i>
+                <span>Consultar Cédula</span>
+              </button>
+            </form>
+
+            <!-- Lookup Result Card -->
+            <div id="lookup-result-container" class="mt-5"></div>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="kpi-strip"></div>
+
+          <!-- Currently Inside Gym & Recent Activity -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Active Inside Gym -->
+            <div class="glass-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500 pulse-dot"></span>
+                  <h4 class="text-sm sm:text-base font-bold text-white">Entrenando en el Gym Ahora</h4>
+                </div>
+                <span id="badge-inside-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">0 activos</span>
+              </div>
+              <div id="active-gym-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Expiring / Overdue Alerts -->
+            <div class="glass-card rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>
+                  <h4 class="text-sm sm:text-base font-bold text-white">Alertas de Membresía</h4>
+                </div>
+                <button data-goto="pagos" class="text-xs font-semibold text-red-400 hover:text-red-300">Ver todos →</button>
+              </div>
+              <div id="membership-alerts-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PAGOS & SOLVENCIA -->
+        <section id="tab-pagos" class="tab-view hidden space-y-5">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div>
+                <h3 class="text-lg font-extrabold text-white">Control de Pagos &amp; Membresías</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Filtra por solvencia, revisa fechas de vencimiento y registra renovaciones.</p>
+              </div>
+              <button id="btn-open-payment-modal" class="bg-red-600 hover:bg-red-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Registrar Pago</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 mb-5">
+              <div class="flex flex-wrap gap-2" id="payment-filter-pills">
+                <button data-filter="all" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all">Todos</button>
+                <button data-filter="solvente" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all">Solventes</button>
+                <button data-filter="por_vencer" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all">Por Vencer</button>
+                <button data-filter="vencido" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition-all">Vencidos</button>
+              </div>
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="input-payment-search" type="text" placeholder="Buscar por nombre o cédula..." class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none" />
+              </div>
+            </div>
+
+            <div id="members-payments-list" class="space-y-3"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5">
+            <h4 class="text-sm sm:text-base font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="receipt" class="w-4 h-4 text-red-500"></i>
+              Historial Reciente de Pagos
+            </h4>
+            <div id="payment-history-list" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: PESO SEMANAL -->
+        <section id="tab-peso" class="tab-view hidden space-y-5">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+              <div>
+                <h3 class="text-lg font-extrabold text-white">Control de Peso Semanal</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Monitorea si el miembro está bajando, aumentando o manteniéndose semana a semana.</p>
+              </div>
+              <div class="w-full md:w-72">
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Miembro Seleccionado</label>
+                <select id="select-weight-member" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none"></select>
+              </div>
+            </div>
+
+            <!-- Weight Summary Cards -->
+            <div id="weight-summary-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5"></div>
+
+            <!-- Weight Chart -->
+            <div class="bg-[#09090B] border border-[#27272D] rounded-2xl p-4 mb-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Evolución de Peso (kg)</span>
+                <span id="weight-trend-pill" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
+              </div>
+              <div class="relative h-64">
+                <canvas id="weightChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Add Weekly Weight Form -->
+            <form id="form-add-weight" class="bg-[#0F0F13] border border-[#27272D] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1">Fecha de Control</label>
+                <input id="input-weight-date" type="date" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1">Peso Actual (kg)</label>
+                <input id="input-weight-kg" type="number" step="0.1" min="30" max="250" placeholder="Ej: 76.4" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nota (opcional)</label>
+                <input id="input-weight-note" type="text" placeholder="Ej: Semana 5, déficit" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+              </div>
+              <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Registrar Peso</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5">
+            <h4 class="text-sm font-bold text-white mb-3">Historial Semanal</h4>
+            <div id="weight-history-list" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: REGISTRO DIARIO DE ENTRENAMIENTO -->
+        <section id="tab-entreno" class="tab-view hidden space-y-5">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+              <div>
+                <h3 class="text-lg font-extrabold text-white">Registro Diario de Entrenamiento</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Registra por día qué grupo muscular o rutina entrenó cada miembro.</p>
+              </div>
+              <div class="w-full md:w-72">
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1">Miembro Seleccionado</label>
+                <select id="select-workout-member" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none"></select>
+              </div>
+            </div>
+
+            <!-- 7-Day Activity Strip -->
+            <div class="bg-[#09090B] border border-[#27272D] rounded-2xl p-4 mb-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Días Entrenados (Últimos 7 días)</span>
+                <span id="workout-week-count" class="text-xs font-bold text-red-400">0/7 días</span>
+              </div>
+              <div id="workout-week-strip" class="grid grid-cols-7 gap-2"></div>
+            </div>
+
+            <!-- Log Workout Form -->
+            <form id="form-add-workout" class="bg-[#0F0F13] border border-[#27272D] rounded-2xl p-4 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-300 mb-1">Fecha</label>
+                  <input id="input-workout-date" type="date" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-300 mb-1">Qué Entrenó (Grupo / Rutina)</label>
+                  <input id="input-workout-focus" type="text" placeholder="Ej: Pecho y Tríceps" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-300 mb-1">Intensidad / Notas</label>
+                  <input id="input-workout-notes" type="text" placeholder="Ej: 4x12 press plano, buen peso" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-1.5" id="workout-preset-chips">
+                  <button type="button" data-focus="Pecho y Tríceps" class="preset-chip text-xs px-2.5 py-1 rounded-lg bg-[#18181C] hover:bg-red-600/20 border border-[#27272D] hover:border-red-500/50 text-zinc-300 transition-colors">Pecho y Tríceps</button>
+                  <button type="button" data-focus="Espalda y Bíceps" class="preset-chip text-xs px-2.5 py-1 rounded-lg bg-[#18181C] hover:bg-red-600/20 border border-[#27272D] hover:border-red-500/50 text-zinc-300 transition-colors">Espalda y Bíceps</button>
+                  <button type="button" data-focus="Piernas y Glúteos" class="preset-chip text-xs px-2.5 py-1 rounded-lg bg-[#18181C] hover:bg-red-600/20 border border-[#27272D] hover:border-red-500/50 text-zinc-300 transition-colors">Piernas y Glúteos</button>
+                  <button type="button" data-focus="Hombros y Abdomen" class="preset-chip text-xs px-2.5 py-1 rounded-lg bg-[#18181C] hover:bg-red-600/20 border border-[#27272D] hover:border-red-500/50 text-zinc-300 transition-colors">Hombros y Abdomen</button>
+                  <button type="button" data-focus="Cardio / HIIT" class="preset-chip text-xs px-2.5 py-1 rounded-lg bg-[#18181C] hover:bg-red-600/20 border border-[#27272D] hover:border-red-500/50 text-zinc-300 transition-colors">Cardio / HIIT</button>
+                  <button type="button" data-focus="Full Body" class="preset-chip text-xs px-2.5 py-1 rounded-lg bg-[#18181C] hover:bg-red-600/20 border border-[#27272D] hover:border-red-500/50 text-zinc-300 transition-colors">Full Body</button>
+                </div>
+                <button type="submit" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition-colors flex items-center gap-2 ml-auto">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>Guardar Día Entrenado</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5">
+            <h4 class="text-sm font-bold text-white mb-3">Bitácora de Días Entrenados</h4>
+            <div id="workout-history-list" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ENTRADAS, SALIDAS & TIEMPO DE ENTRENAMIENTO -->
+        <section id="tab-asistencia" class="tab-view hidden space-y-5">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div>
+                <h3 class="text-lg font-extrabold text-white">Control de Entradas, Salidas y Tiempo</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">Registro exacto de hora de entrada, hora de salida y duración total de entrenamiento en el gym.</p>
+              </div>
+              <button id="btn-open-manual-attendance" class="bg-[#18181C] hover:bg-[#24242A] border border-[#27272D] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors">
+                <i data-lucide="clock-4" class="w-4 h-4 text-red-500"></i>
+                <span>Registro Manual</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5" id="attendance-kpis"></div>
+
+            <div class="overflow-x-auto rounded-xl border border-[#27272D]">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#0F0F13] border-b border-[#27272D] text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th class="py-3 px-4 font-bold">Miembro</th>
+                    <th class="py-3 px-4 font-bold">Fecha</th>
+                    <th class="py-3 px-4 font-bold">Entrada</th>
+                    <th class="py-3 px-4 font-bold">Salida</th>
+                    <th class="py-3 px-4 font-bold">Tiempo Entreno</th>
+                    <th class="py-3 px-4 font-bold text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-table-body" class="divide-y divide-[#27272D] text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0F0F12]/95 backdrop-blur-lg border-t border-[#27272D] px-2 py-1.5" id="mobile-nav">
+      <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
+        <button data-tab="checkin" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+          <i data-lucide="scan-line" class="w-4 h-4 mb-0.5"></i>
+          <span>Cédula</span>
+        </button>
+        <button data-tab="pagos" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+          <i data-lucide="credit-card" class="w-4 h-4 mb-0.5"></i>
+          <span>Pagos</span>
+        </button>
+        <button data-tab="peso" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+          <i data-lucide="scale" class="w-4 h-4 mb-0.5"></i>
+          <span>Peso</span>
+        </button>
+        <button data-tab="entreno" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+          <i data-lucide="flame" class="w-4 h-4 mb-0.5"></i>
+          <span>Entreno</span>
+        </button>
+        <button data-tab="asistencia" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+          <i data-lucide="clock" class="w-4 h-4 mb-0.5"></i>
+          <span>Horas</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL: Registrar Pago / Renovación -->
+  <div id="modal-payment" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#141418] border border-[#27272D] rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-white">Registrar Pago de Membresía</h3>
+        <button data-close-modal="modal-payment" class="text-zinc-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-payment" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Miembro</label>
+          <select id="pay-member-id" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Plan / Duración</label>
+            <select id="pay-plan" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="Mensual|30|30">Mensual (30 días) — $30</option>
+              <option value="Trimestral|90|80">Trimestral (90 días) — $80</option>
+              <option value="VIP Mensual|30|45">VIP Mensual (30 días) — $45</option>
+              <option value="Semanal|7|10">Semanal (7 días) — $10</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Monto ($)</label>
+            <input id="pay-amount" type="number" step="0.01" min="1" value="30" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Método de Pago</label>
+            <select id="pay-method" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="Pago Móvil">Pago Móvil</option>
+              <option value="Efectivo $">Efectivo $</option>
+              <option value="Zelle">Zelle</option>
+              <option value="Punto de Venta">Punto de Venta</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Fecha de Pago</label>
+            <input id="pay-date" type="date" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-payment" class="px-4 py-2.5 rounded-xl bg-[#1F1F25] text-zinc-300 text-sm font-semibold hover:bg-[#282830]">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-lg shadow-red-600/20">Confirmar Pago</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Nuevo Miembro -->
+  <div id="modal-member" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#141418] border border-[#27272D] rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-white">Registrar Nuevo Miembro</h3>
+        <button data-close-modal="modal-member" class="text-zinc-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-new-member" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Nombre Completo</label>
+          <input id="new-name" type="text" placeholder="Ej: Carlos Mendoza" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Cédula</label>
+            <input id="new-cedula" type="text" placeholder="Ej: V-26.410.220" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Teléfono</label>
+            <input id="new-phone" type="text" placeholder="0414-1234567" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Peso Inicial (kg)</label>
+            <input id="new-weight" type="number" step="0.1" value="75.0" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Peso Meta (kg)</label>
+            <input id="new-goal-weight" type="number" step="0.1" value="70.0" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Plan Inicial</label>
+            <select id="new-plan" class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="Mensual|30|30">Mensual (30 días)</option>
+              <option value="Trimestral|90|80">Trimestral (90 días)</option>
+              <option value="VIP Mensual|30|45">VIP Mensual (30 días)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Vence el</label>
+            <input id="new-expiry" type="date" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-member" class="px-4 py-2.5 rounded-xl bg-[#1F1F25] text-zinc-300 text-sm font-semibold hover:bg-[#282830]">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Crear Miembro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Registro Manual de Entrada / Salida -->
+  <div id="modal-manual-attendance" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#141418] border border-[#27272D] rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-white">Registro Manual de Asistencia</h3>
+        <button data-close-modal="modal-manual-attendance" class="text-zinc-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-manual-attendance" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Miembro</label>
+          <select id="man-member-id" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">Fecha</label>
+          <input id="man-date" type="date" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Hora de Entrada</label>
+            <input id="man-in" type="time" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1">Hora de Salida</label>
+            <input id="man-out" type="time" required class="w-full bg-[#09090B] border border-[#27272D] focus:border-red-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="modal-manual-attendance" class="px-4 py-2.5 rounded-xl bg-[#1F1F25] text-zinc-300 text-sm font-semibold hover:bg-[#282830]">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold">Guardar Registro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ironpulse_gym_v1';
+
+      function getLocalDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createSeedData() {
+        const today = getLocalDateStr(0);
+        const now = Date.now();
+        return {
+          activeTab: 'checkin',
+          paymentFilter: 'all',
+          paymentSearch: '',
+          selectedLookupId: 'm1',
+          selectedWeightMemberId: 'm1',
+          selectedWorkoutMemberId: 'm1',
+          members: [
+            {
+              id: 'm1',
+              name: 'Andrés Villalobos',
+              cedula: 'V-24.518.390',
+              phone: '0414-6218930',
+              plan: 'VIP Mensual',
+              expiryDate: getLocalDateStr(18),
+              goalWeight: 76.0,
+              weights: [
+                { date: getLocalDateStr(-28), kg: 82.4, note: 'Inicio de mes' },
+                { date: getLocalDateStr(-21), kg: 81.2, note: 'Semana 2' },
+                { date: getLocalDateStr(-14), kg: 80.1, note: 'Semana 3' },
+                { date: getLocalDateStr(-7), kg: 79.3, note: 'Semana 4' },
+                { date: today, kg: 78.5, note: 'Control semanal' }
+              ],
+              workouts: [
+                { id: 'w1', date: getLocalDateStr(-4), focus: 'Pecho y Tríceps', notes: '4x12 press inclinado + fondos' },
+                { id: 'w2', date: getLocalDateStr(-3), focus: 'Espalda y Bíceps', notes: 'Dominadas + remo con barra' },
+                { id: 'w3', date: getLocalDateStr(-1), focus: 'Piernas y Glúteos', notes: 'Sentadilla 90kg + prensa' },
+                { id: 'w4', date: today, focus: 'Hombros y Abdomen', notes: 'Press militar + planchas' }
+              ]
+            },
+            {
+              id: 'm2',
+              name: 'Valeria Rincón',
+              cedula: 'V-27.842.115',
+              phone: '0424-6891102',
+              plan: 'Mensual',
+              expiryDate: getLocalDateStr(3),
+              goalWeight: 58.0,
+              weights: [
+                { date: getLocalDateStr(-21), kg: 61.5, note: 'Inicio' },
+                { date: getLocalDateStr(-14), kg: 60.8, note: 'Cardio + fuerza' },
+                { date: getLocalDateStr(-7), kg: 60.2, note: 'Buen progreso' },
+                { date: today, kg: 59.6, note: 'Bajando constante' }
+              ],
+              workouts: [
+                { id: 'w5', date: getLocalDateStr(-3), focus: 'Piernas y Glúteos', notes: 'Hip thrust 4x10' },
+                { id: 'w6', date: getLocalDateStr(-2), focus: 'Cardio / HIIT', notes: '35 min cinta + cuerda' },
+                { id: 'w7', date: today, focus: 'Full Body', notes: 'Circuito metabólico' }
+              ]
+            },
+            {
+              id: 'm3',
+              name: 'José Gregorio Bracho',
+              cedula: 'V-19.305.422',
+              phone: '0412-7094451',
+              plan: 'Mensual',
+              expiryDate: getLocalDateStr(-4),
+              goalWeight: 85.0,
+              weights: [
+                { date: getLocalDateStr(-21), kg: 79.0, note: 'Fase volumen' },
+                { date: getLocalDateStr(-14), kg: 79.8, note: 'Subiendo limpio' },
+                { date: getLocalDateStr(-7), kg: 80.5, note: 'Más fuerza en básicos' },
+                { date: today, kg: 81.3, note: 'Aumentando masa' }
+              ],
+              workouts: [
+                { id: 'w8', date: getLocalDateStr(-5), focus: 'Pecho y Tríceps', notes: 'Press banca 100kg' },
+                { id: 'w9', date: getLocalDateStr(-2), focus: 'Espalda y Bíceps', notes: 'Peso muerto 120kg' }
+              ]
+            },
+            {
+              id: 'm4',
+              name: 'Mariana Urdaneta',
+              cedula: 'V-28.110.904',
+              phone: '0414-6053381',
+              plan: 'Trimestral',
+              expiryDate: getLocalDateStr(52),
+              goalWeight: 62.0,
+              weights: [
+                { date: getLocalDateStr(-14), kg: 64.2, note: 'Evaluación' },
+                { date: getLocalDateStr(-7), kg: 63.7, note: 'Semana 2' },
+                { date: today, kg: 63.1, note: 'Control semanal' }
+              ],
+              workouts: [
+                { id: 'w10', date: getLocalDateStr(-2), focus: 'Cardio / HIIT', notes: 'Spinning 45 min' },
+                { id: 'w11', date: getLocalDateStr(-1), focus: 'Piernas y Glúteos', notes: 'Sentadilla búlgara' }
+              ]
+            },
+            {
+              id: 'm5',
+              name: 'Luisana Chávez',
+              cedula: 'V-21.654.880',
+              phone: '0416-8812093',
+              plan: 'Mensual',
+              expiryDate: getLocalDateStr(0),
+              goalWeight: 60.0,
+              weights: [
+                { date: getLocalDateStr(-14), kg: 62.0, note: 'Inicio' },
+                { date: getLocalDateStr(-7), kg: 62.0, note: 'Mantenimiento' }
+              ],
+              workouts: [
+                { id: 'w12', date: getLocalDateStr(-1), focus: 'Full Body', notes: 'Entrenamiento funcional' }
+              ]
+            }
+          ],
+          payments: [
+            { id: 'p1', memberId: 'm1', date: getLocalDateStr(-12), plan: 'VIP Mensual', amount: 45, method: 'Zelle' },
+            { id: 'p2', memberId: 'm4', date: getLocalDateStr(-38), plan: 'Trimestral', amount: 80, method: 'Pago Móvil' },
+            { id: 'p3', memberId: 'm2', date: getLocalDateStr(-27), plan: 'Mensual', amount: 30, method: 'Efectivo $' },
+            { id: 'p4', memberId: 'm5', date: getLocalDateStr(-30), plan: 'Mensual', amount: 30, method: 'Pago Móvil' }
+          ],
+          attendance: [
+            {
+              id: 'a1',
+              memberId: 'm1',
+              date: today,
+              checkInTime: formatTimeFromTimestamp(now - 42 * 60000),
+              checkInTs: now - 42 * 60000,
+              checkOutTime: null,
+              checkOutTs: null,
+              durationMin: null
+            },
+            {
+              id: 'a2',
+              memberId: 'm2',
+              date: today,
+              checkInTime: formatTimeFromTimestamp(now - 19 * 60000),
+              checkInTs: now - 19 * 60000,
+              checkOutTime: null,
+              checkOutTs: null,
+              durationMin: null
+            },
+            {
+              id: 'a3',
+              memberId: 'm4',
+              date: today,
+              checkInTime: '07:15',
+              checkInTs: null,
+              checkOutTime: '08:32',
+              checkOutTs: null,
+              durationMin: 77
+            },
+            {
+              id: 'a4',
+              memberId: 'm1',
+              date: getLocalDateStr(-1),
+              checkInTime: '17:05',
+              checkInTs: null,
+              checkOutTime: '18:25',
+              checkOutTs: null,
+              durationMin: 80
+            },
+            {
+              id: 'a5',
+              memberId: 'm3',
+              date: getLocalDateStr(-2),
+              checkInTime: '18:10',
+              checkInTs: null,
+              checkOutTime: '19:18',
+              checkOutTs: null,
+              durationMin: 68
+            }
+          ]
+        };
+      }
+
+      function formatTimeFromTimestamp(ts) {
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.members)) return parsed;
+          }
+        } catch (e) {}
+        return createSeedData();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let weightChartInstance = null;
+
+      function normalizeCedula(str) {
+        return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^V/, '');
+      }
+
+      function diffDaysFromToday(dateStr) {
+        const todayStr = getLocalDateStr(0);
+        const d1 = new Date(todayStr + 'T00:00:00');
+        const d2 = new Date(dateStr + 'T00:00:00');
+        return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+      }
+
+      function getMembershipStatus(member) {
+        const days = diffDaysFromToday(member.expiryDate);
+        if (days < 0) {
+          return {
+            code: 'vencido',
+            label: 'VENCIDO',
+            detail: `Venció hace ${Math.abs(days)} día${Math.abs(days) === 1 ? '' : 's'}`,
+            days,
+            badgeClass: 'bg-red-600/20 text-red-400 border border-red-500/40',
+            dotClass: 'bg-red-500'
+          };
+        }
+        if (days <= 5) {
+          return {
+            code: 'por_vencer',
+            label: days === 0 ? 'VENCE HOY' : 'POR VENCER',
+            detail: days === 0 ? 'Su membresía vence hoy' : `Vence en ${days} día${days === 1 ? '' : 's'}`,
+            days,
+            badgeClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/40',
+            dotClass: 'bg-amber-400'
+          };
+        }
+        return {
+          code: 'solvente',
+          label: 'SOLVENTE',
+          detail: `${days} días restantes`,
+          days,
+          badgeClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40',
+          dotClass: 'bg-emerald-400'
+        };
+      }
+
+      function formatDateES(dateStr) {
+        if (!dateStr) return '—';
+        const [y, m, d] = dateStr.split('-');
+        const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+      }
+
+      function formatDuration(minutes) {
+        if (minutes === null || minutes === undefined || isNaN(minutes)) return '—';
+        const m = Math.max(0, Math.round(minutes));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (h === 0) return `${rem} min`;
+        return `${h}h ${String(rem).padStart(2, '0')}m`;
+      }
+
+      function formatElapsedHMS(startTs) {
+        const diffSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+        const h = Math.floor(diffSec / 3600);
+        const m = Math.floor((diffSec % 3600) / 60);
+        const s = diffSec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function getInitials(name) {
+        return String(name || 'GM')
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(w => w[0].toUpperCase())
+          .join('');
+      }
+
+      function getActiveAttendance(memberId) {
+        return state.attendance.find(a => a.memberId === memberId && !a.checkOutTime);
+      }
+
+      function getMemberById(id) {
+        return state.members.find(m => m.id === id);
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-red-950/95 border-red-500/60 text-red-100'
+          : type === 'warning'
+            ? 'bg-amber-950/95 border-amber-500/60 text-amber-100'
+            : 'bg-[#18181C]/95 border-emerald-500/50 text-white';
+        toast.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2.5 transition-all duration-300 ${colors}`;
+        const iconName = type === 'error' ? 'alert-circle' : type === 'warning' ? 'alert-triangle' : 'check-circle-2';
+        toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        if (window.lucide) lucide.createIcons({ nodes: [toast] });
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          setTimeout(() => toast.remove(), 260);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      const tabMeta = {
+        checkin: {
+          title: 'Recepción & Verificación por Cédula',
+          subtitle: 'Control instantáneo de solvencia, vencimiento y acceso al gimnasio'
+        },
+        pagos: {
+          title: 'Control de Pagos & Membresías',
+          subtitle: 'Gestiona solvencias, fechas de vencimiento y renovaciones'
+        },
+        peso: {
+          title: 'Control de Peso Semanal',
+          subtitle: 'Seguimiento de tendencia: bajando, aumentando o estable'
+        },
+        entreno: {
+          title: 'Registro Diario de Entrenamiento',
+          subtitle: 'Control por día de qué grupo muscular o rutina se entrenó'
+        },
+        asistencia: {
+          title: 'Control de Entradas, Salidas & Tiempo',
+          subtitle: 'Hora de entrada, hora de salida y tiempo total de entrenamiento'
+        }
+      };
+
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        saveState();
+
+        document.querySelectorAll('.tab-view').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== `tab-${tabId}`);
+        });
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabId;
+          btn.className = active
+            ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-red-600 text-white shadow-lg shadow-red-600/25 transition-all'
+            : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-[#18181C] transition-all';
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabId;
+          btn.className = active
+            ? 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-red-500 bg-red-500/10 transition-all'
+            : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold text-zinc-400 hover:text-white transition-all';
+        });
+
+        const meta = tabMeta[tabId];
+        if (meta) {
+          document.getElementById('page-title').textContent = meta.title;
+          document.getElementById('page-subtitle').textContent = meta.subtitle;
+        }
+
+        if (tabId === 'peso') {
+          renderWeightTab();
+        } else if (tabId === 'entreno') {
+          renderWorkoutTab();
+        } else if (tabId === 'pagos') {
+          renderPaymentsTab();
+        } else if (tabId === 'asistencia') {
+          renderAttendanceTab();
+        } else {
+          renderCheckinTab();
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateLiveClock() {
+        const now = new Date();
+        const clockEl = document.getElementById('live-clock');
+        const dateEl = document.getElementById('live-date');
+        if (clockEl) {
+          clockEl.textContent = now.toLocaleTimeString('es-VE', { hour12: false });
+        }
+        if (dateEl) {
+          dateEl.textContent = now.toLocaleDateString('es-VE', { weekday: 'short', day: 'numeric', month: 'short' });
+        }
+        document.querySelectorAll('[data-live-timer]').forEach(el => {
+          const ts = Number(el.dataset.liveTimer);
+          if (ts) el.textContent = formatElapsedHMS(ts);
+        });
+      }
+
+      function renderCheckinTab() {
+        const chipsWrap = document.getElementById('quick-cedulas');
+        chipsWrap.innerHTML = state.members.slice(0, 4).map(m => {
+          const isSelected = state.selectedLookupId === m.id;
+          return `
+            <button type="button" data-quick-member="${m.id}" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors ${
+              isSelected
+                ? 'bg-red-600/20 border-red-500 text-red-300'
+                : 'bg-[#18181C] border-[#27272D] text-zinc-400 hover:text-white hover:border-zinc-600'
+            }">
+              ${escapeHtml(m.cedula)}
+            </button>
+          `;
+        }).join('');
+
+        renderLookupResult();
+        renderKpiStrip();
+        renderActiveGymList();
+        renderMembershipAlerts();
+      }
+
+      function renderLookupResult() {
+        const container = document.getElementById('lookup-result-container');
+        const member = getMemberById(state.selectedLookupId);
+        if (!member) {
+          container.innerHTML = `
+            <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-5 text-center">
+              <p class="text-sm text-zinc-400">Ingresa una cédula arriba o selecciona un miembro para ver su solvencia y registrar su entrada.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const status = getMembershipStatus(member);
+        const activeVisit = getActiveAttendance(member.id);
+        const latestWeight = member.weights.length ? member.weights[member.weights.length - 1] : null;
+        const prevWeight = member.weights.length > 1 ? member.weights[member.weights.length - 2] : null;
+        const weightDiff = latestWeight && prevWeight ? +(latestWeight.kg - prevWeight.kg).toFixed(1) : null;
+
+        let weightBadge = '<span class="text-xs text-zinc-400">Sin variación</span>';
+        if (weightDiff !== null) {
+          if (weightDiff < 0) {
+            weightBadge = `<span class="text-xs font-bold text-emerald-400">↓ Bajando (${weightDiff} kg)</span>`;
+          } else if (weightDiff > 0) {
+            weightBadge = `<span class="text-xs font-bold text-red-400">↑ Aumentando (+${weightDiff} kg)</span>`;
+          } else {
+            weightBadge = `<span class="text-xs font-bold text-zinc-300">= Estable (0.0 kg)</span>`;
+          }
+        }
+
+        container.innerHTML = `
+          <div class="bg-[#09090B] border border-[#27272D] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex items-start sm:items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-600 to-zinc-900 border border-red-500/40 flex items-center justify-center text-lg font-black text-white shrink-0">
+                  ${getInitials(member.name)}
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="text-lg font-extrabold text-white">${escapeHtml(member.name)}</h4>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wide ${status.badgeClass}">
+                      ${status.label}
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400 mt-1">
+                    <span class="font-semibold text-zinc-200"><i data-lucide="id-card" class="w-3.5 h-3.5 inline mr-1 text-red-500"></i>${escapeHtml(member.cedula)}</span>
+                    <span>Plan: <strong class="text-white">${escapeHtml(member.plan)}</strong></span>
+                    <span>Vence: <strong class="${status.code === 'vencido' ? 'text-red-400' : 'text-white'}">${formatDateES(member.expiryDate)}</strong> (${status.detail})</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs mt-2">
+                    <span class="text-zinc-400">Peso actual: <strong class="text-white">${latestWeight ? latestWeight.kg + ' kg' : '—'}</strong></span>
+                    ${weightBadge}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                ${activeVisit ? `
+                  <div class="flex items-center gap-2 bg-red-500/10 border border-red-500/30 px-3 py-2 rounded-xl">
+                    <span class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></span>
+                    <div class="text-xs">
+                      <div class="text-zinc-400 leading-none">Entrada: <strong class="text-white">${activeVisit.checkInTime}</strong></div>
+                      <div class="text-red-400 font-bold tabular-nums mt-0.5" data-live-timer="${activeVisit.checkInTs}">${formatElapsedHMS(activeVisit.checkInTs)}</div>
+                    </div>
+                  </div>
+                  <button type="button" data-action-checkout="${member.id}" class="bg-white hover:bg-zinc-200 text-black font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>Registrar Salida</span>
+                  </button>
+                ` : `
+                  <button type="button" data-action-checkin="${member.id}" class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2 shadow-lg shadow-red-600/20">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Registrar Entrada</span>
+                  </button>
+                `}
+                <button type="button" data-action-pay="${member.id}" class="bg-[#18181C] hover:bg-[#24242A] border border-[#27272D] text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-1.5">
+                  <i data-lucide="credit-card" class="w-4 h-4 text-red-500"></i>
+                  <span>Renovar Pago</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderKpiStrip() {
+        const solventes = state.members.filter(m => getMembershipStatus(m).code === 'solvente').length;
+        const porVencer = state.members.filter(m => getMembershipStatus(m).code === 'por_vencer').length;
+        const vencidos = state.members.filter(m => getMembershipStatus(m).code === 'vencido').length;
+        const activosAhora = state.attendance.filter(a => !a.checkOutTime).length;
+
+        document.getElementById('header-active-count').textContent = activosAhora;
+        document.getElementById('badge-inside-count').textContent = `${activosAhora} activo${activosAhora === 1 ? '' : 's'}`;
+
+        const kpis = [
+          { label: 'Solventes', value: solventes, sub: 'Membresía al día', icon: 'check-circle-2', accent: 'text-emerald-400' },
+          { label: 'Por Vencer', value: porVencer, sub: 'Próximos 5 días', icon: 'clock', accent: 'text-amber-400' },
+          { label: 'Vencidos', value: vencidos, sub: 'Requieren renovación', icon: 'alert-octagon', accent: 'text-red-500' },
+          { label: 'En el Gym', value: activosAhora, sub: 'Entrenando ahora', icon: 'activity', accent: 'text-white' }
+        ];
+
+        document.getElementById('kpi-strip').innerHTML = kpis.map(k => `
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-zinc-400">${k.label}</span>
+              <i data-lucide="${k.icon}" class="w-4 h-4 ${k.accent}"></i>
+            </div>
+            <div class="text-2xl font-black text-white tabular-nums">${k.value}</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">${k.sub}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderActiveGymList() {
+        const listEl = document.getElementById('active-gym-list');
+        const active = state.attendance.filter(a => !a.checkOutTime);
+        if (!active.length) {
+          listEl.innerHTML = `<p class="text-xs text-zinc-500 py-4 text-center">No hay miembros entrenando en este momento.</p>`;
+          return;
+        }
+        listEl.innerHTML = active.map(a => {
+          const m = getMemberById(a.memberId);
+          if (!m) return '';
+          return `
+            <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-xs font-bold text-red-400 shrink-0">
+                  ${getInitials(m.name)}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-white truncate">${escapeHtml(m.name)}</div>
+                  <div class="text-[11px] text-zinc-400">Entrada: <strong class="text-zinc-200">${a.checkInTime}</strong> • <span class="text-red-400 font-bold tabular-nums" data-live-timer="${a.checkInTs}">${formatElapsedHMS(a.checkInTs)}</span></div>
+                </div>
+              </div>
+              <button type="button" data-action-checkout="${m.id}" class="shrink-0 bg-white hover:bg-zinc-200 text-black text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">
+                Salida
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderMembershipAlerts() {
+        const listEl = document.getElementById('membership-alerts-list');
+        const alerts = state.members
+          .map(m => ({ member: m, status: getMembershipStatus(m) }))
+          .filter(x => x.status.code !== 'solvente')
+          .sort((a, b) => a.status.days - b.status.days);
+
+        if (!alerts.length) {
+          listEl.innerHTML = `<p class="text-xs text-emerald-400 py-4 text-center font-semibold">Todos los miembros están solventes.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = alerts.map(({ member, status }) => `
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white truncate">${escapeHtml(member.name)}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${status.badgeClass}">${status.label}</span>
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">${escapeHtml(member.cedula)} • ${status.detail}</div>
+            </div>
+            <button type="button" data-action-pay="${member.id}" class="shrink-0 bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors">
+              Cobrar
+            </button>
+          </div>
+        `).join('');
+      }
+
+      function renderPaymentsTab() {
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+          const active = btn.dataset.filter === state.paymentFilter;
+          btn.className = active
+            ? 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-red-600 text-white transition-all'
+            : 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#09090B] border border-[#27272D] text-zinc-400 hover:text-white transition-all';
+        });
+
+        const searchQ = state.paymentSearch.trim().toLowerCase();
+        const filtered = state.members.filter(m => {
+          const st = getMembershipStatus(m);
+          if (state.paymentFilter !== 'all' && st.code !== state.paymentFilter) return false;
+          if (!searchQ) return true;
+          return m.name.toLowerCase().includes(searchQ) || normalizeCedula(m.cedula).includes(normalizeCedula(searchQ));
+        });
+
+        const listEl = document.getElementById('members-payments-list');
+        if (!filtered.length) {
+          listEl.innerHTML = `<p class="text-sm text-zinc-500 py-6 text-center">No se encontraron miembros con ese filtro.</p>`;
+        } else {
+          listEl.innerHTML = filtered.map(m => {
+            const st = getMembershipStatus(m);
+            return `
+              <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-[#18181C] border border-[#27272D] flex items-center justify-center text-xs font-bold text-white shrink-0">
+                    ${getInitials(m.name)}
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-bold text-white">${escapeHtml(m.name)}</span>
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.badgeClass}">${st.label}</span>
+                    </div>
+                    <div class="text-xs text-zinc-400 mt-0.5">
+                      ${escapeHtml(m.cedula)} • Plan <strong class="text-zinc-200">${escapeHtml(m.plan)}</strong> • Vence <strong class="text-white">${formatDateES(m.expiryDate)}</strong> (${st.detail})
+                    </div>
+                  </div>
+                </div>
+                <button type="button" data-action-pay="${m.id}" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-colors self-start sm:self-center">
+                  Registrar Pago
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const payHistEl = document.getElementById('payment-history-list');
+        const sortedPayments = [...state.payments].sort((a, b) => b.date.localeCompare(a.date));
+        payHistEl.innerHTML = sortedPayments.slice(0, 8).map(p => {
+          const m = getMemberById(p.memberId);
+          return `
+            <div class="bg-[#09090B] border border-[#27272D] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm">
+              <div>
+                <span class="font-bold text-white">${escapeHtml(m ? m.name : 'Miembro')}</span>
+                <span class="text-zinc-400 ml-2">${escapeHtml(p.plan)} • ${escapeHtml(p.method)}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-extrabold text-emerald-400">+$${Number(p.amount).toFixed(2)}</span>
+                <span class="text-zinc-500 text-xs ml-2">${formatDateES(p.date)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function populateMemberSelect(selectId, selectedId) {
+        const sel = document.getElementById(selectId);
+        sel.innerHTML = state.members.map(m =>
+          `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.cedula)})</option>`
+        ).join('');
+      }
+
+      function renderWeightTab() {
+        populateMemberSelect('select-weight-member', state.selectedWeightMemberId);
+        const member = getMemberById(state.selectedWeightMemberId) || state.members[0];
+        if (!member) return;
+
+        const weights = [...member.weights].sort((a, b) => a.date.localeCompare(b.date));
+        const first = weights[0];
+        const latest = weights[weights.length - 1];
+        const prev = weights.length > 1 ? weights[weights.length - 2] : null;
+        const weekDelta = latest && prev ? +(latest.kg - prev.kg).toFixed(1) : 0;
+        const totalDelta = latest && first ? +(latest.kg - first.kg).toFixed(1) : 0;
+
+        let trendText = 'Estable (0.0 kg)';
+        let trendPillClass = 'bg-zinc-800 text-zinc-200 border border-zinc-700';
+        if (weekDelta < 0) {
+          trendText = `↓ Bajando (${weekDelta} kg vs semana anterior)`;
+          trendPillClass = 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        } else if (weekDelta > 0) {
+          trendText = `↑ Aumentando (+${weekDelta} kg vs semana anterior)`;
+          trendPillClass = 'bg-red-500/15 text-red-400 border border-red-500/40';
+        }
+        const pillEl = document.getElementById('weight-trend-pill');
+        pillEl.textContent = trendText;
+        pillEl.className = `text-xs font-bold px-2.5 py-1 rounded-full ${trendPillClass}`;
+
+        document.getElementById('weight-summary-cards').innerHTML = `
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5">
+            <div class="text-[11px] text-zinc-400 font-semibold">Peso Actual</div>
+            <div class="text-xl font-black text-white mt-1">${latest ? latest.kg + ' kg' : '—'}</div>
+          </div>
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5">
+            <div class="text-[11px] text-zinc-400 font-semibold">Cambio Semanal</div>
+            <div class="text-xl font-black mt-1 ${weekDelta < 0 ? 'text-emerald-400' : weekDelta > 0 ? 'text-red-400' : 'text-zinc-200'}">
+              ${weekDelta > 0 ? '+' : ''}${weekDelta} kg
+            </div>
+          </div>
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5">
+            <div class="text-[11px] text-zinc-400 font-semibold">Cambio Total</div>
+            <div class="text-xl font-black mt-1 ${totalDelta < 0 ? 'text-emerald-400' : totalDelta > 0 ? 'text-red-400' : 'text-zinc-200'}">
+              ${totalDelta > 0 ? '+' : ''}${totalDelta} kg
+            </div>
+          </div>
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5">
+            <div class="text-[11px] text-zinc-400 font-semibold">Meta</div>
+            <div class="text-xl font-black text-white mt-1">${member.goalWeight} kg</div>
+          </div>
+        `;
+
+        const ctx = document.getElementById('weightChart').getContext('2d');
+        if (weightChartInstance) {
+          weightChartInstance.destroy();
+        }
+        weightChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: weights.map(w => formatDateES(w.date)),
+            datasets: [
+              {
+                label: 'Peso (kg)',
+                data: weights.map(w => w.kg),
+                borderColor: '#EF4444',
+                backgroundColor: 'rgba(239, 68, 68, 0.16)',
+                borderWidth: 3,
+                pointBackgroundColor: '#FFFFFF',
+                pointBorderColor: '#EF4444',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                tension: 0.32,
+                fill: true
+              },
+              {
+                label: 'Meta (kg)',
+                data: weights.map(() => member.goalWeight),
+                borderColor: '#52525B',
+                borderDash: [6, 6],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: '#D4D4D8', font: { size: 11, weight: '600' } }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#9CA3AF', font: { size: 11 } },
+                grid: { color: '#1F1F25' }
+              },
+              y: {
+                ticks: { color: '#9CA3AF', font: { size: 11 } },
+                grid: { color: '#1F1F25' }
+              }
+            }
+          }
+        });
+
+        const histEl = document.getElementById('weight-history-list');
+        histEl.innerHTML = [...weights].reverse().map((w, idx, arr) => {
+          const older = arr[idx + 1];
+          const diff = older ? +(w.kg - older.kg).toFixed(1) : null;
+          let tag = '<span class="text-xs text-zinc-500">Base</span>';
+          if (diff !== null) {
+            if (diff < 0) tag = `<span class="text-xs font-bold text-emerald-400">↓ ${diff} kg</span>`;
+            else if (diff > 0) tag = `<span class="text-xs font-bold text-red-400">↑ +${diff} kg</span>`;
+            else tag = `<span class="text-xs font-bold text-zinc-400">= 0.0 kg</span>`;
+          }
+          return `
+            <div class="bg-[#09090B] border border-[#27272D] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm">
+              <div>
+                <span class="font-bold text-white">${formatDateES(w.date)}</span>
+                <span class="text-zinc-400 ml-2">${escapeHtml(w.note || 'Control semanal')}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                ${tag}
+                <span class="font-extrabold text-white">${w.kg} kg</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderWorkoutTab() {
+        populateMemberSelect('select-workout-member', state.selectedWorkoutMemberId);
+        const member = getMemberById(state.selectedWorkoutMemberId) || state.members[0];
+        if (!member) return;
+
+        const stripDays = [];
+        let trainedCount = 0;
+        for (let i = -6; i <= 0; i++) {
+          const dStr = getLocalDateStr(i);
+          const dObj = new Date(dStr + 'T00:00:00');
+          const dayShort = dObj.toLocaleDateString('es-VE', { weekday: 'short' }).replace('.', '').toUpperCase();
+          const dayNum = dObj.getDate();
+          const entry = member.workouts.find(w => w.date === dStr);
+          if (entry) trainedCount++;
+          stripDays.push({ dStr, dayShort, dayNum, entry });
+        }
+
+        document.getElementById('workout-week-count').textContent = `${trainedCount}/7 días entrenados`;
+        document.getElementById('workout-week-strip').innerHTML = stripDays.map(d => `
+          <div class="rounded-xl p-2 text-center border transition-all ${
+            d.entry
+              ? 'bg-red-600/20 border-red-500 text-white'
+              : 'bg-[#141418] border-[#27272D] text-zinc-500'
+          }">
+            <div class="text-[10px] font-bold">${d.dayShort}</div>
+            <div class="text-sm font-black mt-0.5">${d.dayNum}</div>
+            <div class="mt-1 flex justify-center">
+              ${d.entry
+                ? '<span class="w-2 h-2 rounded-full bg-red-500"></span>'
+                : '<span class="w-2 h-2 rounded-full bg-zinc-700"></span>'}
+            </div>
+          </div>
+        `).join('');
+
+        const listEl = document.getElementById('workout-history-list');
+        const sorted = [...member.workouts].sort((a, b) => b.date.localeCompare(a.date));
+        if (!sorted.length) {
+          listEl.innerHTML = `<p class="text-xs text-zinc-500 py-4 text-center">No hay días de entrenamiento registrados aún.</p>`;
+          return;
+        }
+        listEl.innerHTML = sorted.map(w => `
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="flame" class="w-4 h-4 text-red-500"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-bold text-white">${escapeHtml(w.focus)}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#18181C] text-zinc-300 border border-[#27272D]">${formatDateES(w.date)}</span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-1">${escapeHtml(w.notes || 'Sesión completada')}</p>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderAttendanceTab() {
+        const today = getLocalDateStr(0);
+        const todayVisits = state.attendance.filter(a => a.date === today);
+        const completed = state.attendance.filter(a => a.durationMin !== null);
+        const avgMin = completed.length
+          ? Math.round(completed.reduce((acc, a) => acc + a.durationMin, 0) / completed.length)
+          : 0;
+        const activeNow = state.attendance.filter(a => !a.checkOutTime).length;
+
+        document.getElementById('attendance-kpis').innerHTML = `
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5">
+            <div class="text-[11px] text-zinc-400 font-semibold">Visitas Hoy</div>
+            <div class="text-xl font-black text-white mt-1">${todayVisits.length}</div>
+          </div>
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5">
+            <div class="text-[11px] text-zinc-400 font-semibold">En el Gym Ahora</div>
+            <div class="text-xl font-black text-red-500 mt-1">${activeNow}</div>
+          </div>
+          <div class="bg-[#09090B] border border-[#27272D] rounded-xl p-3.5 col-span-2 sm:col-span-1">
+            <div class="text-[11px] text-zinc-400 font-semibold">Promedio Entreno</div>
+            <div class="text-xl font-black text-white mt-1">${formatDuration(avgMin)}</div>
+          </div>
+        `;
+
+        const tbody = document.getElementById('attendance-table-body');
+        const sorted = [...state.attendance].sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date);
+          return b.checkInTime.localeCompare(a.checkInTime);
+        });
+
+        tbody.innerHTML = sorted.map(a => {
+          const m = getMemberById(a.memberId);
+          const isOpen = !a.checkOutTime;
+          return `
+            <tr class="hover:bg-[#141418] transition-colors">
+              <td class="py-3 px-4">
+                <div class="font-bold text-white">${escapeHtml(m ? m.name : 'Miembro')}</div>
+                <div class="text-[11px] text-zinc-400">${escapeHtml(m ? m.cedula : '')}</div>
+              </td>
+              <td class="py-3 px-4 text-zinc-300 text-xs">${formatDateES(a.date)}</td>
+              <td class="py-3 px-4 font-bold text-white tabular-nums">${a.checkInTime}</td>
+              <td class="py-3 px-4 tabular-nums">
+                ${isOpen
+                  ? '<span class="inline-flex items-center gap-1.5 text-xs font-bold text-red-400"><span class="w-1.5 h-1.5 rounded-full bg-red-500 pulse-dot"></span>En curso</span>'
+                  : `<span class="font-bold text-zinc-200">${a.checkOutTime}</span>`}
+              </td>
+              <td class="py-3 px-4 font-bold tabular-nums">
+                ${isOpen && a.checkInTs
+                  ? `<span class="text-red-400" data-live-timer="${a.checkInTs}">${formatElapsedHMS(a.checkInTs)}</span>`
+                  : `<span class="text-emerald-400">${formatDuration(a.durationMin)}</span>`}
+              </td>
+              <td class="py-3 px-4 text-right">
+                ${isOpen
+                  ? `<button type="button" data-action-checkout="${a.memberId}" class="bg-white hover:bg-zinc-200 text-black text-xs font-bold px-3 py-1.5 rounded-lg">Salida</button>`
+                  : '<span class="text-[11px] text-zinc-500">Completado</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function performCheckIn(memberId) {
+        const member = getMemberById(memberId);
+        if (!member) return;
+        if (getActiveAttendance(memberId)) {
+          showToast(`${member.name} ya tiene una entrada activa.`, 'warning');
+          return;
+        }
+        const status = getMembershipStatus(member);
+        const nowTs = Date.now();
+        state.attendance.unshift({
+          id: 'a_' + nowTs,
+          memberId,
+          date: getLocalDateStr(0),
+          checkInTime: formatTimeFromTimestamp(nowTs),
+          checkInTs: nowTs,
+          checkOutTime: null,
+          checkOutTs: null,
+          durationMin: null
+        });
+        saveState();
+        renderAll();
+        if (status.code === 'vencido') {
+          showToast(`Entrada registrada para ${member.name} (Membresía VENCIDA).`, 'warning');
+        } else {
+          showToast(`Entrada registrada: ${member.name} (${formatTimeFromTimestamp(nowTs)})`);
+        }
+      }
+
+      function performCheckOut(memberId) {
+        const active = getActiveAttendance(memberId);
+        const member = getMemberById(memberId);
+        if (!active) return;
+        const nowTs = Date.now();
+        active.checkOutTime = formatTimeFromTimestamp(nowTs);
+        active.checkOutTs = nowTs;
+        active.durationMin = Math.max(1, Math.round((nowTs - active.checkInTs) / 60000));
+        saveState();
+        renderAll();
+        showToast(`Salida de ${member ? member.name : 'miembro'} — Tiempo: ${formatDuration(active.durationMin)}`);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function openPaymentModalFor(memberId) {
+        populateMemberSelect('pay-member-id', memberId || state.members[0]?.id);
+        document.getElementById('pay-date').value = getLocalDateStr(0);
+        openModal('modal-payment');
+      }
+
+      function renderAll() {
+        renderCheckinTab();
+        if (state.activeTab === 'pagos') renderPaymentsTab();
+        if (state.activeTab === 'peso') renderWeightTab();
+        if (state.activeTab === 'entreno') renderWorkoutTab();
+        if (state.activeTab === 'asistencia') renderAttendanceTab();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('desktop-nav').addEventListener('click', e => {
+        const btn = e.target.closest('[data-tab]');
+        if (btn) switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById('mobile-nav').addEventListener('click', e => {
+        const btn = e.target.closest('[data-tab]');
+        if (btn) switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById('form-cedula-lookup').addEventListener('submit', e => {
+        e.preventDefault();
+        const raw = document.getElementById('input-cedula-lookup').value.trim();
+        if (!raw) return;
+        const norm = normalizeCedula(raw);
+        const match = state.members.find(m =>
+          normalizeCedula(m.cedula).includes(norm) || m.name.toLowerCase().includes(raw.toLowerCase())
+        );
+        if (!match) {
+          showToast('No se encontró ningún miembro con esa cédula o nombre.', 'error');
+          return;
+        }
+        state.selectedLookupId = match.id;
+        saveState();
+        renderCheckinTab();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.addEventListener('click', e => {
+        const quickBtn = e.target.closest('[data-quick-member]');
+        if (quickBtn) {
+          state.selectedLookupId = quickBtn.dataset.quickMember;
+          saveState();
+          renderCheckinTab();
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        const inBtn = e.target.closest('[data-action-checkin]');
+        if (inBtn) {
+          performCheckIn(inBtn.dataset.actionCheckin);
+          return;
+        }
+
+        const outBtn = e.target.closest('[data-action-checkout]');
+        if (outBtn) {
+          performCheckOut(outBtn.dataset.actionCheckout);
+          return;
+        }
+
+        const payBtn = e.target.closest('[data-action-pay]');
+        if (payBtn) {
+          openPaymentModalFor(payBtn.dataset.actionPay);
+          return;
+        }
+
+        const gotoBtn = e.target.closest('[data-goto]');
+        if (gotoBtn) {
+          switchTab(gotoBtn.dataset.goto);
+          return;
+        }
+
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.closeModal);
+          return;
+        }
+      });
+
+      document.getElementById('payment-filter-pills').addEventListener('click', e => {
+        const pill = e.target.closest('[data-filter]');
+        if (!pill) return;
+        state.paymentFilter = pill.dataset.filter;
+        renderPaymentsTab();
+      });
+
+      document.getElementById('input-payment-search').addEventListener('input', e => {
+        state.paymentSearch = e.target.value;
+        renderPaymentsTab();
+      });
+
+      document.getElementById('btn-open-payment-modal').addEventListener('click', () => openPaymentModalFor());
+
+      document.getElementById('pay-plan').addEventListener('change', e => {
+        const parts = e.target.value.split('|');
+        document.getElementById('pay-amount').value = parts[2] || '30';
+      });
+
+      document.getElementById('form-payment').addEventListener('submit', e => {
+        e.preventDefault();
+        const memberId = document.getElementById('pay-member-id').value;
+        const [planName, daysStr] = document.getElementById('pay-plan').value.split('|');
+        const daysToAdd = parseInt(daysStr, 10) || 30;
+        const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
+        const method = document.getElementById('pay-method').value;
+        const payDate = document.getElementById('pay-date').value || getLocalDateStr(0);
+
+        const member = getMemberById(memberId);
+        if (!member) return;
+
+        const baseDateStr = diffDaysFromToday(member.expiryDate) > 0 ? member.expiryDate : payDate;
+        const baseDate = new Date(baseDateStr + 'T00:00:00');
+        baseDate.setDate(baseDate.getDate() + daysToAdd);
+        member.plan = planName;
+        member.expiryDate = `${baseDate.getFullYear()}-${String(baseDate.getMonth() + 1).padStart(2, '0')}-${String(baseDate.getDate()).padStart(2, '0')}`;
+
+        state.payments.unshift({
+          id: 'p_' + Date.now(),
+          memberId,
+          date: payDate,
+          plan: planName,
+          amount,
+          method
+        });
+
+        saveState();
+        closeModal('modal-payment');
+        renderAll();
+        showToast(`Pago de $${amount} registrado para ${member.name}. Vence ${formatDateES(member.expiryDate)}.`);
+      });
+
+      document.getElementById('select-weight-member').addEventListener('change', e => {
+        state.selectedWeightMemberId = e.target.value;
+        saveState();
+        renderWeightTab();
+      });
+
+      document.getElementById('form-add-weight').addEventListener('submit', e => {
+        e.preventDefault();
+        const member = getMemberById(state.selectedWeightMemberId);
+        if (!member) return;
+        const date = document.getElementById('input-weight-date').value;
+        const kg = parseFloat(document.getElementById('input-weight-kg').value);
+        const note = document.getElementById('input-weight-note').value.trim();
+        if (!date || isNaN(kg)) return;
+
+        member.weights.push({ date, kg: +kg.toFixed(1), note });
+        member.weights.sort((a, b) => a.date.localeCompare(b.date));
+        document.getElementById('input-weight-kg').value = '';
+        document.getElementById('input-weight-note').value = '';
+        saveState();
+        renderWeightTab();
+        showToast(`Peso semanal (${kg} kg) registrado para ${member.name}.`);
+      });
+
+      document.getElementById('select-workout-member').addEventListener('change', e => {
+        state.selectedWorkoutMemberId = e.target.value;
+        saveState();
+        renderWorkoutTab();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('workout-preset-chips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-focus]');
+        if (chip) {
+          document.getElementById('input-workout-focus').value = chip.dataset.focus;
+        }
+      });
+
+      document.getElementById('form-add-workout').addEventListener('submit', e => {
+        e.preventDefault();
+        const member = getMemberById(state.selectedWorkoutMemberId);
+        if (!member) return;
+        const date = document.getElementById('input-workout-date').value;
+        const focus = document.getElementById('input-workout-focus').value.trim();
+        const notes = document.getElementById('input-workout-notes').value.trim();
+        if (!date || !focus) return;
+
+        member.workouts.unshift({
+          id: 'w_' + Date.now(),
+          date,
+          focus,
+          notes
+        });
+        document.getElementById('input-workout-focus').value = '';
+        document.getElementById('input-workout-notes').value = '';
+        saveState();
+        renderWorkoutTab();
+        if (window.lucide) lucide.createIcons();
+        showToast(`Entrenamiento "${focus}" registrado para ${member.name}.`);
+      });
+
+      function openNewMemberModal() {
+        document.getElementById('new-expiry').value = getLocalDateStr(30);
+        openModal('modal-member');
+      }
+      document.getElementById('btn-open-new-member-side').addEventListener('click', openNewMemberModal);
+      document.getElementById('btn-open-new-member-top').addEventListener('click', openNewMemberModal);
+
+      document.getElementById('form-new-member').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-name').value.trim();
+        const cedula = document.getElementById('new-cedula').value.trim();
+        const phone = document.getElementById('new-phone').value.trim();
+        const weight = parseFloat(document.getElementById('new-weight').value) || 75;
+        const goalWeight = parseFloat(document.getElementById('new-goal-weight').value) || 70;
+        const [planName, , priceStr] = document.getElementById('new-plan').value.split('|');
+        const expiryDate = document.getElementById('new-expiry').value;
+
+        const id = 'm_' + Date.now();
+        const today = getLocalDateStr(0);
+        state.members.unshift({
+          id,
+          name,
+          cedula,
+          phone,
+          plan: planName,
+          expiryDate,
+          goalWeight,
+          weights: [{ date: today, kg: +weight.toFixed(1), note: 'Peso inicial' }],
+          workouts: []
+        });
+        state.payments.unshift({
+          id: 'p_' + Date.now(),
+          memberId: id,
+          date: today,
+          plan: planName,
+          amount: parseFloat(priceStr) || 30,
+          method: 'Efectivo $'
+        });
+        state.selectedLookupId = id;
+        saveState();
+        closeModal('modal-member');
+        e.target.reset();
+        renderAll();
+        showToast(`Miembro ${name} (${cedula}) creado con éxito.`);
+      });
+
+      document.getElementById('btn-open-manual-attendance').addEventListener('click', () => {
+        populateMemberSelect('man-member-id', state.members[0]?.id);
+        document.getElementById('man-date').value = getLocalDateStr(0);
+        document.getElementById('man-in').value = '08:00';
+        document.getElementById('man-out').value = '09:15';
+        openModal('modal-manual-attendance');
+      });
+
+      document.getElementById('form-manual-attendance').addEventListener('submit', e => {
+        e.preventDefault();
+        const memberId = document.getElementById('man-member-id').value;
+        const date = document.getElementById('man-date').value;
+        const inTime = document.getElementById('man-in').value;
+        const outTime = document.getElementById('man-out').value;
+        if (!memberId || !date || !inTime || !outTime) return;
+
+        const [h1, m1] = inTime.split(':').map(Number);
+        const [h2, m2] = outTime.split(':').map(Number);
+        let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+        if (diff <= 0) {
+          showToast('La hora de salida debe ser posterior a la hora de entrada.', 'error');
+          return;
+        }
+        state.attendance.unshift({
+          id: 'a_' + Date.now(),
+          memberId,
+          date,
+          checkInTime: inTime,
+          checkInTs: null,
+          checkOutTime: outTime,
+          checkOutTs: null,
+          durationMin: diff
+        });
+        saveState();
+        closeModal('modal-manual-attendance');
+        renderAttendanceTab();
+        showToast(`Asistencia manual registrada (${formatDuration(diff)}).`);
+      });
+
+      document.getElementById('btn-reset-demo-side').addEventListener('click', () => {
+        state = createSeedData();
+        saveState();
+        switchTab(state.activeTab);
+        showToast('Datos de demostración restaurados.');
+      });
+
+      document.getElementById('input-weight-date').value = getLocalDateStr(0);
+      document.getElementById('input-workout-date').value = getLocalDateStr(0);
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      switchTab(state.activeTab || 'checkin');
+    })();
+  </script>
+</body>
+</html>
